@@ -28,11 +28,11 @@ HTTP/CORS handling, input validation, and idempotent database setup are kept in 
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/incidents/create.php` | Validate and store a report. Requires JSON and an `Idempotency-Key` UUID header. |
+| `POST` | `/api/incidents/create.php` | Validate and store a report. Accepts multipart form data or JSON and requires an `Idempotency-Key` UUID header. |
 | `GET` | `/api/incidents/list.php` | Return a paginated list of redacted report summaries. |
 | `GET` | `/api/incidents/view.php?id={uuid}` | Return one redacted report summary. |
 
-The public read endpoints omit reporter names, phone numbers, descriptions, addresses, and exact coordinates. Photos stay local in the website browser and are never uploaded.
+The public read endpoints omit reporter names, phone numbers, descriptions, addresses, and exact coordinates. Optional JPEG, PNG, WebP, and GIF photos up to 5 MB are validated temporarily by PHP and discarded at the end of the request.
 
 ## Render setup
 
@@ -48,4 +48,4 @@ Run `php test-db.php` from the repository root after setting `DATABASE_URL` and 
 
 ## Prototype safety
 
-The Hatchable form posts to `/api/incidents/create.php` with reporter name, contact number, incident type, description, persons affected, latitude, longitude, and GPS accuracy. `barangay` and `address` are optional. Retries use an idempotency key. Do not submit real personal or emergency information. This prototype is not monitored for emergency response.
+The Hatchable form posts multipart data to `/api/incidents/create.php` with `reporter_name`, `contact_number`, `emergency_type`, `description`, `persons_affected`, `latitude`, `longitude`, `gps_accuracy`, and optional `photo`. Existing JSON callers continue to use `incident_type` and `accuracy_meters`. Reports are written to `public.incident_reports`. `barangay` and `address` are optional. Retries use an idempotency key. Do not submit real personal or emergency information. This prototype is not monitored for emergency response.

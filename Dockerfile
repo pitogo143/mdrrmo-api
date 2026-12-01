@@ -9,6 +9,9 @@ RUN apt-get update \
 RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/apache2.conf
 
+RUN printf '%s\n' 'upload_max_filesize=5M' 'post_max_size=6M' \
+    > /usr/local/etc/php/conf.d/incident-uploads.ini
+
 COPY . /var/www/html
 
 RUN printf '%s\n' '<?php header("Content-Type: application/json; charset=utf-8"); echo json_encode(["service" => "MDRRMO Incident Reporting API", "status" => "ok"], JSON_UNESCAPED_SLASHES);' \
