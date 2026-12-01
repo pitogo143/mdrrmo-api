@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db_connection.php';
 
 const DEFAULT_ALLOWED_ORIGIN = 'https://municipalitycity.hatchable.site';
-const ALLOWED_INCIDENT_TYPES = ['flood', 'fire', 'landslide', 'earthquake', 'medical', 'storm', 'other'];
+const ALLOWED_INCIDENT_TYPES = ['flood', 'fire', 'landslide', 'earthquake', 'medical', 'storm', 'road_accident', 'other'];
 
 function database(): PDO
 {
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS incident_reports (
     reporter_name VARCHAR(120) NOT NULL,
     contact_number VARCHAR(40) NOT NULL,
     incident_type VARCHAR(40) NOT NULL CHECK (
-        incident_type IN ('flood', 'fire', 'landslide', 'earthquake', 'medical', 'storm', 'other')
+        incident_type IN ('flood', 'fire', 'landslide', 'earthquake', 'medical', 'storm', 'road_accident', 'other')
     ),
     description TEXT NOT NULL,
     barangay VARCHAR(120),
@@ -53,6 +53,24 @@ SQL;
             $connection->exec($statement);
         }
     }
+
+    $connection->exec(<<<'SQL'
+DO $migration$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'incident_reports'::regclass
+          AND conname = 'incident_reports_incident_type_check'
+          AND strpos(pg_get_constraintdef(oid), 'road_accident') = 0
+    ) THEN
+        ALTER TABLE incident_reports
+            DROP CONSTRAINT incident_reports_incident_type_check,
+            ADD CONSTRAINT incident_reports_incident_type_check
+                CHECK (incident_type IN ('flood', 'fire', 'landslide', 'earthquake', 'medical', 'storm', 'road_accident', 'other'));
+    END IF;
+END;
+$migration$;
+SQL);
 }
 
 function configure_http(array $allowedMethods): void
